@@ -1,255 +1,354 @@
 <!doctype html>
-<!-- Bản R3.0 theo ChatGPT-->
 <html lang="vi">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Bảng đếm tiền VND + Firebase</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bảng đếm tiền VND - Firebase Realtime Database</title>
   <style>
     :root {
-      --bg: #f6f8fb;
+      --bg: #f4f7fb;
       --card: #ffffff;
-      --text: #1f2937;
-      --muted: #6b7280;
-      --border: #dbe3ee;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #dbe4f0;
       --primary: #2563eb;
+      --primary-2: #1d4ed8;
       --danger: #dc2626;
-      --ok: #059669;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      --danger-bg: #fef2f2;
+      --success: #16a34a;
+      --success-bg: #f0fdf4;
+      --shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+      --radius: 18px;
     }
+
     * { box-sizing: border-box; }
     body {
       margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
       background: var(--bg);
       color: var(--text);
-      padding: 20px;
     }
-    .wrap {
-      max-width: 1100px;
+
+    .container {
+      max-width: 1220px;
       margin: 0 auto;
-      display: grid;
-      gap: 16px;
+      padding: 24px;
     }
-    .card {
+
+    .hero, .card {
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 16px;
-      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.05);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
     }
-    h1, h2, h3 { margin: 0 0 12px; }
-    p { margin: 6px 0; }
-    .muted { color: var(--muted); }
-    .grid-2 {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 16px;
+
+    .hero {
+      padding: 22px 24px;
+      margin-bottom: 18px;
     }
-    .row {
+
+    .hero h1 {
+      margin: 0 0 10px;
+      font-size: 30px;
+      line-height: 1.15;
+    }
+
+    .hero p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .card {
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+
+    h2 {
+      margin: 0 0 12px;
+      font-size: 18px;
+    }
+
+    .small {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .row, .filters, .actions, .auth-grid {
       display: flex;
-      gap: 10px;
+      gap: 12px;
       flex-wrap: wrap;
       align-items: end;
     }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+
     label {
       display: block;
       font-size: 13px;
       color: var(--muted);
       margin-bottom: 6px;
     }
+
     input, select, button, textarea {
       font: inherit;
     }
-    input[type="text"], input[type="email"], input[type="password"], input[type="date"], select {
+
+    input, select {
       width: 100%;
       padding: 10px 12px;
       border: 1px solid var(--border);
-      border-radius: 10px;
+      border-radius: 12px;
       background: #fff;
+      min-height: 44px;
     }
+
+    input:focus, select:focus {
+      outline: 2px solid rgba(37, 99, 235, 0.15);
+      border-color: var(--primary);
+    }
+
     button {
-      padding: 10px 14px;
       border: 1px solid var(--border);
-      border-radius: 10px;
       background: #fff;
+      min-height: 44px;
+      padding: 10px 16px;
+      border-radius: 12px;
       cursor: pointer;
+      font-weight: 600;
     }
-    button.primary {
+
+    button:hover { filter: brightness(0.98); }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .btn-primary {
       background: var(--primary);
       color: #fff;
       border-color: var(--primary);
     }
-    button.danger {
+
+    .btn-primary:hover { background: var(--primary-2); }
+
+    .btn-danger {
       color: var(--danger);
       border-color: #fecaca;
-      background: #fff5f5;
+      background: #fff;
     }
-    button:disabled {
-      opacity: 0.6;
-      cursor: not-allowed;
+
+    .status {
+      margin-top: 10px;
+      min-height: 22px;
+      font-size: 14px;
+      color: var(--muted);
     }
+
+    .status.success { color: var(--success); }
+    .status.error { color: var(--danger); }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      background: #eff6ff;
+      color: var(--primary);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
     table {
       width: 100%;
       border-collapse: collapse;
     }
+
     th, td {
-      border: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
       padding: 10px;
+      vertical-align: top;
     }
+
     th {
-      background: #f9fbfd;
       text-align: left;
-    }
-    td.num, th.num {
-      text-align: right;
-    }
-    .qty.error {
-      border-color: var(--danger);
-      box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.08);
-    }
-    .status {
-      min-height: 20px;
+      color: var(--muted);
+      background: #f8fbff;
       font-size: 14px;
-      margin-top: 8px;
     }
-    .status.error { color: var(--danger); }
-    .status.ok { color: var(--ok); }
-    .stats-box, .history-box {
-      max-height: 420px;
+
+    td.right, th.right { text-align: right; }
+    td.center, th.center { text-align: center; }
+
+    .table-wrap {
       overflow: auto;
       border: 1px solid var(--border);
-      border-radius: 12px;
+      border-radius: 14px;
     }
-    .history-item {
-      padding: 12px;
-      border-bottom: 1px solid var(--border);
-      display: grid;
-      gap: 8px;
+
+    .qty-input.error {
+      border-color: var(--danger);
+      background: var(--danger-bg);
     }
-    .history-item:last-child { border-bottom: 0; }
-    .history-head {
-      display: flex;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
-      align-items: center;
+
+    .kpi {
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      background: linear-gradient(180deg, #fff, #f8fbff);
     }
-    .pill {
-      display: inline-block;
-      padding: 4px 8px;
-      background: #eff6ff;
-      color: #1d4ed8;
-      border-radius: 999px;
-      font-size: 12px;
-    }
-    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-    .small { font-size: 13px; }
-    .pre {
-      white-space: pre-wrap;
-      padding: 12px;
-      margin: 0;
-    }
-    .footer-note {
-      font-size: 13px;
+
+    .kpi .label {
       color: var(--muted);
+      font-size: 13px;
+    }
+
+    .kpi .value {
+      margin-top: 6px;
+      font-size: 24px;
+      font-weight: 800;
+    }
+
+    .big-total {
+      font-size: 34px;
+      font-weight: 800;
+      line-height: 1.1;
+      margin-top: 8px;
+    }
+
+    .history-note {
+      color: var(--muted);
+      font-size: 13px;
       line-height: 1.5;
     }
-    @media (max-width: 840px) {
-      .grid-2 { grid-template-columns: 1fr; }
+
+    .code-box {
+      background: #0f172a;
+      color: #e2e8f0;
+      border-radius: 14px;
+      padding: 14px;
+      overflow: auto;
+      font-size: 13px;
+      line-height: 1.6;
+      margin-top: 10px;
+    }
+
+    .chart-wrap {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      overflow: auto;
+    }
+
+    canvas {
+      display: block;
+      max-width: 100%;
+      width: 100%;
+    }
+
+    @media (max-width: 980px) {
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
     }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <div class="card">
-      <h1>Bảng đếm tiền VND</h1>
-      <p class="muted">Đăng nhập bằng Firebase Authentication, lưu dữ liệu trên Cloud Firestore, xem lịch sử và thống kê theo ngày / tuần / tháng / khoảng thời gian.</p>
+  <div class="container">
+    <div class="hero">
+      <div class="row" style="justify-content: space-between; align-items: center;">
+        <div>
+          <h1>Bảng đếm tiền VND</h1>
+          <p>Đăng nhập bằng Firebase Authentication, lưu dữ liệu trên Firebase Realtime Database, xem lịch sử và thống kê theo ngày / tuần / tháng / khoảng thời gian.</p>
+        </div>
+        <div class="pill">Realtime Database</div>
+      </div>
     </div>
 
     <div class="card">
       <h2>1) Cấu hình Firebase</h2>
-      <p class="footer-note">
-        Thay giá trị trong <span class="mono">firebaseConfig</span> bằng thông tin dự án của bạn từ Firebase Console.
-        Đồng thời bật <b>Authentication → Email/Password</b> và tạo database <b>Cloud Firestore</b>.
-      </p>
-      <p class="footer-note">
-        Gợi ý security rules cho Firestore:<br>
-        <span class="mono">rules_version = '2';<br>
-service cloud.firestore {<br>
-  match /databases/{database}/documents {<br>
-    match /records/{recordId} {<br>
-      allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;<br>
-      allow read, delete: if request.auth != null && resource.data.userId == request.auth.uid;<br>
-      allow update: if request.auth != null && resource.data.userId == request.auth.uid && request.resource.data.userId == request.auth.uid;<br>
-    }<br>
-  }<br>
-}</span>
-      </p>
+      <div class="small">Thay giá trị trong <b>firebaseConfig</b> bằng thông tin dự án của bạn từ Firebase Console. Đồng thời bật <b>Authentication → Email/Password</b> và tạo <b>Realtime Database</b>.</div>
+      <div class="small" style="margin-top: 8px;">Gợi ý security rules cho Realtime Database:</div>
+      <div class="code-box"><pre style="margin:0; white-space:pre-wrap;">{
+  "rules": {
+    "records": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid"
+      }
+    }
+  }
+}</pre></div>
     </div>
 
     <div class="card">
       <h2>2) Tài khoản</h2>
-      <div class="grid-2">
-        <div>
+      <div class="auth-grid">
+        <div style="flex:1 1 260px;">
           <label for="email">Email</label>
           <input id="email" type="email" placeholder="name@example.com" />
         </div>
-        <div>
+        <div style="flex:1 1 260px;">
           <label for="password">Mật khẩu</label>
           <input id="password" type="password" placeholder="Tối thiểu 6 ký tự" />
         </div>
       </div>
-      <div class="row" style="margin-top:12px;">
-        <button id="btnSignUp" class="primary" type="button">Đăng ký</button>
-        <button id="btnSignIn" type="button">Đăng nhập</button>
-        <button id="btnSignOut" class="danger" type="button">Đăng xuất</button>
-        <span id="authStatus" class="pill">Chưa đăng nhập</span>
+      <div class="actions" style="margin-top: 12px;">
+        <button id="btnRegister" class="btn-primary" type="button">Đăng ký</button>
+        <button id="btnLogin" type="button">Đăng nhập</button>
+        <button id="btnLogout" class="btn-danger" type="button" disabled>Đăng xuất</button>
+        <span id="authStatus" class="status" style="margin-top:0;">Chưa đăng nhập</span>
       </div>
-      <div id="authMessage" class="status"></div>
     </div>
 
     <div class="grid-2">
       <div class="card">
         <h2>3) Nhập tiền</h2>
-        <table aria-label="Bảng đếm tiền">
-          <thead>
-            <tr>
-              <th>Mệnh giá (VND)</th>
-              <th class="num">Số lượng</th>
-              <th class="num">Thành tiền (VND)</th>
-            </tr>
-          </thead>
-          <tbody id="rows"></tbody>
-          <tfoot>
-            <tr>
-              <td colspan="2" class="num"><b>Tổng cộng</b></td>
-              <td class="num"><b id="grandTotal">0</b></td>
-            </tr>
-          </tfoot>
-        </table>
-
-        <div class="row" style="margin-top:12px;">
-          <button id="btnSave" class="primary" type="button">Lưu online</button>
-          <button id="btnClear" type="button">Xóa ô nhập</button>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Mệnh giá (VND)</th>
+                <th class="right">Số lượng</th>
+                <th class="right">Thành tiền (VND)</th>
+              </tr>
+            </thead>
+            <tbody id="moneyRows"></tbody>
+            <tfoot>
+              <tr>
+                <th colspan="2" class="right">Tổng cộng</th>
+                <th class="right" id="grandTotal">0</th>
+              </tr>
+            </tfoot>
+          </table>
         </div>
-        <div id="formMessage" class="status"></div>
-        <p class="footer-note">
-          Quy tắc nhập: để trống = 0; nếu có dấu cách ở đầu/cuối/giữa thì tự xóa; nếu không phải số nguyên không âm thì báo lỗi.
-        </p>
+        <div class="actions" style="margin-top: 12px;">
+          <button id="btnSave" class="btn-primary" type="button" disabled>Lưu online</button>
+          <button id="btnReset" type="button">Xóa ô nhập</button>
+        </div>
+        <div id="inputStatus" class="status"></div>
+        <div class="small">Quy tắc nhập: để trống = 0; nếu có dấu cách ở đầu/cuối/giữa thì tự xóa; nếu không phải số nguyên không âm thì báo lỗi.</div>
       </div>
 
       <div class="card">
         <h2>4) Thống kê</h2>
-        <div class="row">
-          <div style="min-width:160px; flex:1;">
+        <div class="filters">
+          <div style="flex:1 1 150px;">
             <label for="fromDate">Từ ngày</label>
             <input id="fromDate" type="date" />
           </div>
-          <div style="min-width:160px; flex:1;">
+          <div style="flex:1 1 150px;">
             <label for="toDate">Đến ngày</label>
             <input id="toDate" type="date" />
           </div>
-          <div style="min-width:140px; flex:1;">
+          <div style="flex:1 1 140px;">
             <label for="groupBy">Gom theo</label>
             <select id="groupBy">
               <option value="day">Ngày</option>
@@ -258,185 +357,272 @@ service cloud.firestore {<br>
             </select>
           </div>
         </div>
-        <div class="row" style="margin-top:12px;">
-          <button id="btnStats" class="primary" type="button">Xem thống kê</button>
-          <button id="btnExportCsv" type="button">Xuất CSV thống kê</button>
+        <div class="actions" style="margin-top: 12px;">
+          <button id="btnLoadStats" class="btn-primary" type="button">Xem thống kê</button>
+          <button id="btnExportStats" type="button">Xuất CSV thống kê</button>
+          <button id="btnClearFilters" type="button">Xóa bộ lọc</button>
         </div>
-        <div class="stats-box" style="margin-top:12px;">
-          <pre id="statsOut" class="pre">Chưa có dữ liệu thống kê.</pre>
+        <div id="statsStatus" class="status">Chưa có dữ liệu thống kê.</div>
+
+        <div class="grid-3" style="margin-top: 14px;">
+          <div class="kpi">
+            <div class="label">Số lần lưu</div>
+            <div class="value" id="kpiCount">0</div>
+          </div>
+          <div class="kpi">
+            <div class="label">Tổng trong kỳ</div>
+            <div class="value" id="kpiSum">0</div>
+          </div>
+          <div class="kpi">
+            <div class="label">Lần gần nhất</div>
+            <div class="value" id="kpiLatest">-</div>
+          </div>
+        </div>
+
+        <div class="kpi" style="margin-top: 14px;">
+          <div class="label">Tổng tiền hiện tại</div>
+          <div class="big-total" id="currentTotalBig">0 VND</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2>5) Lịch sử các lần đếm tiền</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Thời gian</th>
+                <th class="right">Tổng tiền</th>
+                <th>Chi tiết</th>
+                <th class="center">Xóa</th>
+              </tr>
+            </thead>
+            <tbody id="historyBody">
+              <tr><td colspan="4" class="center history-note">Chưa có dữ liệu.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>6) Bảng tổng hợp theo kỳ</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Kỳ</th>
+                <th class="right">Số lần</th>
+                <th class="right">Tổng tiền</th>
+              </tr>
+            </thead>
+            <tbody id="statsBody">
+              <tr><td colspan="3" class="center history-note">Chưa có dữ liệu.</td></tr>
+            </tbody>
+          </table>
         </div>
       </div>
     </div>
 
     <div class="card">
-      <h2>5) Lịch sử đã lưu</h2>
-      <div class="row">
-        <button id="btnRefreshHistory" type="button">Tải lại lịch sử</button>
+      <h2>7) Biểu đồ tổng tiền theo kỳ</h2>
+      <div class="chart-wrap">
+        <canvas id="statsChart" width="1000" height="360"></canvas>
       </div>
-      <div id="historyList" class="history-box" style="margin-top:12px;"></div>
     </div>
   </div>
 
   <script type="module">
-    import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.10.0/firebase-app.js';
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
     import {
       getAuth,
-      onAuthStateChanged,
       createUserWithEmailAndPassword,
       signInWithEmailAndPassword,
-      signOut
-    } from 'https://www.gstatic.com/firebasejs/12.10.0/firebase-auth.js';
+      signOut,
+      onAuthStateChanged
+    } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
     import {
-      getFirestore,
-      collection,
-      addDoc,
-      deleteDoc,
-      doc,
-      getDocs,
-      query,
-      where,
-      orderBy,
-      serverTimestamp,
-      Timestamp
-    } from 'https://www.gstatic.com/firebasejs/12.10.0/firebase-firestore.js';
+      getDatabase,
+      ref,
+      push,
+      onValue,
+      remove,
+      serverTimestamp
+    } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js';
 
     // =========================
     // 1) THAY THÔNG TIN FIREBASE Ở ĐÂY
     // =========================
     const firebaseConfig = {
-  apiKey: "AIzaSyD16t8eUOvvzp-LIOBCBDeZKsJGriAPqmY",
-  authDomain: "quanlytienr3.firebaseapp.com",
-  databaseURL: "https://quanlytienr3-default-rtdb.firebaseio.com",
-  projectId: "quanlytienr3",
-  storageBucket: "quanlytienr3.firebasestorage.app",
-  messagingSenderId: "931004677055",
-  appId: "1:931004677055:web:cf32691bd35ea7aefc7f0a",
-  measurementId: "G-Q0XYRRKNB8"
-};
-
+      apiKey: "AIzaSyD16t8eUOvvzp-LIOBCBDeZKsJGriAPqmY",
+      authDomain: "quanlytienr3.firebaseapp.com",
+      databaseURL: "https://quanlytienr3-default-rtdb.firebaseio.com",
+      projectId: "quanlytienr3",
+      storageBucket: "quanlytienr3.firebasestorage.app",
+      messagingSenderId: "931004677055",
+      appId: "1:931004677055:web:cf32691bd35ea7aefc7f0a",
+      measurementId: "G-Q0XYRRKNB8"
+    };
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
-    const db = getFirestore(app);
+    const db = getDatabase(app);
 
     const DENOMS = [500000, 200000, 100000, 50000, 20000, 10000, 5000, 2000, 1000];
 
-    const rowsEl = document.getElementById('rows');
+    const moneyRows = document.getElementById('moneyRows');
     const grandTotalEl = document.getElementById('grandTotal');
-    const formMessage = document.getElementById('formMessage');
-    const authMessage = document.getElementById('authMessage');
+    const currentTotalBig = document.getElementById('currentTotalBig');
+    const inputStatus = document.getElementById('inputStatus');
     const authStatus = document.getElementById('authStatus');
-    const historyList = document.getElementById('historyList');
-    const statsOut = document.getElementById('statsOut');
+    const statsStatus = document.getElementById('statsStatus');
+    const historyBody = document.getElementById('historyBody');
+    const statsBody = document.getElementById('statsBody');
+    const canvas = document.getElementById('statsChart');
+    const ctx = canvas.getContext('2d');
 
     const emailEl = document.getElementById('email');
     const passwordEl = document.getElementById('password');
-
-    const btnSignUp = document.getElementById('btnSignUp');
-    const btnSignIn = document.getElementById('btnSignIn');
-    const btnSignOut = document.getElementById('btnSignOut');
+    const btnRegister = document.getElementById('btnRegister');
+    const btnLogin = document.getElementById('btnLogin');
+    const btnLogout = document.getElementById('btnLogout');
     const btnSave = document.getElementById('btnSave');
-    const btnClear = document.getElementById('btnClear');
-    const btnStats = document.getElementById('btnStats');
-    const btnRefreshHistory = document.getElementById('btnRefreshHistory');
-    const btnExportCsv = document.getElementById('btnExportCsv');
-
+    const btnReset = document.getElementById('btnReset');
+    const btnLoadStats = document.getElementById('btnLoadStats');
+    const btnExportStats = document.getElementById('btnExportStats');
+    const btnClearFilters = document.getElementById('btnClearFilters');
     const fromDateEl = document.getElementById('fromDate');
     const toDateEl = document.getElementById('toDate');
     const groupByEl = document.getElementById('groupBy');
+    const kpiCount = document.getElementById('kpiCount');
+    const kpiSum = document.getElementById('kpiSum');
+    const kpiLatest = document.getElementById('kpiLatest');
 
     let currentUser = null;
+    let allRecords = [];
+    let unsubscribeRecords = null;
+    let lastGroupedStats = [];
 
     function formatThousands(n) {
       return Number(n || 0).toLocaleString('en-US');
     }
 
-    function setStatus(el, message = '', type = '') {
-      el.textContent = message;
-      el.className = `status ${type}`.trim();
+    function formatCurrency(n) {
+      return `${formatThousands(n)} VND`;
     }
 
-    function formatDateTime(dateLike) {
-      const d = dateLike instanceof Date ? dateLike : new Date(dateLike);
+    function formatDateTime(value) {
+      const d = value instanceof Date ? value : new Date(value);
+      if (Number.isNaN(d.getTime())) return '-';
       return d.toLocaleString('vi-VN');
     }
 
-    function buildTable() {
-      rowsEl.innerHTML = '';
-      for (const denom of DENOMS) {
+    function toDate(value) {
+      if (value == null) return null;
+      if (value instanceof Date) return value;
+      const d = new Date(value);
+      return Number.isNaN(d.getTime()) ? null : d;
+    }
+
+    function getISODateText(date) {
+      const d = toDate(date);
+      if (!d) return '';
+      const yyyy = d.getFullYear();
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const dd = String(d.getDate()).padStart(2, '0');
+      return `${yyyy}-${mm}-${dd}`;
+    }
+
+    function getWeekKey(date) {
+      const d = new Date(date);
+      d.setHours(0, 0, 0, 0);
+      d.setDate(d.getDate() + 3 - ((d.getDay() + 6) % 7));
+      const week1 = new Date(d.getFullYear(), 0, 4);
+      const weekNo = 1 + Math.round(((d - week1) / 86400000 - 3 + ((week1.getDay() + 6) % 7)) / 7);
+      return `${d.getFullYear()}-W${String(weekNo).padStart(2, '0')}`;
+    }
+
+    function getMonthKey(date) {
+      const d = new Date(date);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    }
+
+    function getGroupKey(date, groupBy) {
+      if (groupBy === 'week') return getWeekKey(date);
+      if (groupBy === 'month') return getMonthKey(date);
+      return getISODateText(date);
+    }
+
+    function buildMoneyTable() {
+      moneyRows.innerHTML = '';
+      DENOMS.forEach(denom => {
         const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${formatThousands(denom)}</td>
+          <td class="right"><input class="qty-input" type="text" data-denom="${denom}" inputmode="numeric" /></td>
+          <td class="right" data-line-total="${denom}">0</td>
+        `;
+        moneyRows.appendChild(tr);
+      });
 
-        const tdDenom = document.createElement('td');
-        tdDenom.textContent = formatThousands(denom);
+      document.querySelectorAll('.qty-input').forEach(input => {
+        input.addEventListener('input', recalcForm);
+        input.addEventListener('blur', recalcForm);
+      });
 
-        const tdQty = document.createElement('td');
-        tdQty.className = 'num';
-        const input = document.createElement('input');
-        input.type = 'text';
-        input.inputMode = 'numeric';
-        input.className = 'qty';
-        input.dataset.denom = String(denom);
-        input.placeholder = '';
-        input.addEventListener('input', recalc);
-        input.addEventListener('blur', recalc);
-        tdQty.appendChild(input);
-
-        const tdMoney = document.createElement('td');
-        tdMoney.className = 'num';
-        tdMoney.dataset.moneyFor = String(denom);
-        tdMoney.textContent = '0';
-
-        tr.append(tdDenom, tdQty, tdMoney);
-        rowsEl.appendChild(tr);
-      }
-      recalc();
+      recalcForm();
     }
 
-    function clearInputErrors() {
-      document.querySelectorAll('.qty.error').forEach(el => el.classList.remove('error'));
+    function clearInputState() {
+      inputStatus.textContent = '';
+      inputStatus.className = 'status';
+      document.querySelectorAll('.qty-input.error').forEach(el => el.classList.remove('error'));
     }
 
-    function recalc() {
-      clearInputErrors();
-      setStatus(formMessage, '');
+    function recalcForm() {
+      clearInputState();
       let total = 0;
       let hasError = false;
 
-      document.querySelectorAll('.qty').forEach(input => {
+      document.querySelectorAll('.qty-input').forEach(input => {
         const denom = Number(input.dataset.denom);
-        const raw = input.value;
+        const totalCell = document.querySelector(`[data-line-total="${denom}"]`);
+        const raw = input.value || '';
         const cleaned = raw.replace(/\s+/g, '');
-        if (cleaned !== raw) input.value = cleaned;
-
-        const moneyCell = document.querySelector(`[data-money-for="${denom}"]`);
+        if (raw !== cleaned) input.value = cleaned;
 
         if (cleaned === '') {
-          moneyCell.textContent = '0';
+          totalCell.textContent = '0';
           return;
         }
 
         if (!/^\d+$/.test(cleaned)) {
           input.classList.add('error');
-          moneyCell.textContent = '0';
+          totalCell.textContent = '0';
           hasError = true;
           return;
         }
 
         const qty = Number(cleaned);
-        const lineMoney = qty * denom;
-        total += lineMoney;
-        moneyCell.textContent = formatThousands(lineMoney);
+        const lineTotal = qty * denom;
+        total += lineTotal;
+        totalCell.textContent = formatThousands(lineTotal);
       });
 
       grandTotalEl.textContent = formatThousands(total);
+      currentTotalBig.textContent = formatCurrency(total);
+
       if (hasError) {
-        setStatus(formMessage, 'Có ô nhập không hợp lệ. Chỉ chấp nhận số nguyên không âm.', 'error');
+        inputStatus.textContent = 'Có ô nhập không hợp lệ. Chỉ được nhập số nguyên không âm.';
+        inputStatus.className = 'status error';
       }
+
       return !hasError;
     }
 
-    function getLinesFromForm() {
+    function getCurrentLines() {
       return DENOMS.map(denom => {
-        const input = document.querySelector(`.qty[data-denom="${denom}"]`);
+        const input = document.querySelector(`.qty-input[data-denom="${denom}"]`);
         const cleaned = (input?.value || '').replace(/\s+/g, '');
         return {
           denom,
@@ -445,161 +631,344 @@ service cloud.firestore {<br>
       });
     }
 
-    function clearForm() {
-      document.querySelectorAll('.qty').forEach(input => {
-        input.value = '';
-      });
-      recalc();
-      setStatus(formMessage, 'Đã xóa các ô nhập.', 'ok');
+    function resetInputs() {
+      document.querySelectorAll('.qty-input').forEach(input => input.value = '');
+      recalcForm();
     }
 
-    async function register() {
+    function setAuthUI(user) {
+      const loggedIn = !!user;
+      btnRegister.disabled = loggedIn;
+      btnLogin.disabled = loggedIn;
+      emailEl.disabled = loggedIn;
+      passwordEl.disabled = loggedIn;
+      btnLogout.disabled = !loggedIn;
+      btnSave.disabled = !loggedIn;
+
+      if (loggedIn) {
+        authStatus.textContent = `Đã đăng nhập: ${user.email}`;
+        authStatus.className = 'status success';
+      } else {
+        authStatus.textContent = 'Chưa đăng nhập';
+        authStatus.className = 'status';
+      }
+    }
+
+    async function registerUser() {
       try {
-        setStatus(authMessage, 'Đang đăng ký...');
         const email = emailEl.value.trim();
         const password = passwordEl.value;
+        if (!email || !password) throw new Error('Vui lòng nhập email và mật khẩu.');
         await createUserWithEmailAndPassword(auth, email, password);
-        setStatus(authMessage, 'Đăng ký thành công.', 'ok');
       } catch (err) {
-        setStatus(authMessage, err.message || 'Đăng ký thất bại.', 'error');
+        authStatus.textContent = `Đăng ký lỗi: ${err.message}`;
+        authStatus.className = 'status error';
       }
     }
 
-    async function login() {
+    async function loginUser() {
       try {
-        setStatus(authMessage, 'Đang đăng nhập...');
         const email = emailEl.value.trim();
         const password = passwordEl.value;
+        if (!email || !password) throw new Error('Vui lòng nhập email và mật khẩu.');
         await signInWithEmailAndPassword(auth, email, password);
-        setStatus(authMessage, 'Đăng nhập thành công.', 'ok');
       } catch (err) {
-        setStatus(authMessage, err.message || 'Đăng nhập thất bại.', 'error');
+        authStatus.textContent = `Đăng nhập lỗi: ${err.message}`;
+        authStatus.className = 'status error';
       }
     }
 
-    async function logout() {
+    async function logoutUser() {
       try {
         await signOut(auth);
-        setStatus(authMessage, 'Đã đăng xuất.', 'ok');
       } catch (err) {
-        setStatus(authMessage, err.message || 'Đăng xuất thất bại.', 'error');
+        authStatus.textContent = `Đăng xuất lỗi: ${err.message}`;
+        authStatus.className = 'status error';
       }
-    }
-
-    function setAuthUi(user) {
-      currentUser = user || null;
-      authStatus.textContent = user ? `Đã đăng nhập: ${user.email || user.uid}` : 'Chưa đăng nhập';
-      btnSignOut.disabled = !user;
-      btnSave.disabled = !user;
-      btnStats.disabled = !user;
-      btnRefreshHistory.disabled = !user;
-      btnExportCsv.disabled = !user;
-    }
-
-    function timestampToDate(value) {
-      if (!value) return new Date();
-      if (value instanceof Timestamp) return value.toDate();
-      if (value.seconds) return new Date(value.seconds * 1000);
-      return new Date(value);
     }
 
     async function saveRecord() {
       if (!currentUser) {
-        setStatus(formMessage, 'Bạn cần đăng nhập trước khi lưu.', 'error');
+        inputStatus.textContent = 'Bạn cần đăng nhập trước khi lưu.';
+        inputStatus.className = 'status error';
         return;
       }
-      if (!recalc()) return;
 
-      const lines = getLinesFromForm();
+      if (!recalcForm()) return;
+
+      const lines = getCurrentLines();
       const total = lines.reduce((sum, item) => sum + item.denom * item.qty, 0);
 
       try {
-        btnSave.disabled = true;
-        setStatus(formMessage, 'Đang lưu dữ liệu...');
-        await addDoc(collection(db, 'records'), {
+        await push(ref(db, `records/${currentUser.uid}`), {
           userId: currentUser.uid,
           userEmail: currentUser.email || '',
-          createdAt: serverTimestamp(),
           total,
-          lines
+          lines,
+          createdAt: Date.now(),
+          serverTime: serverTimestamp()
         });
-        setStatus(formMessage, 'Đã lưu online thành công.', 'ok');
-        await loadHistory();
-        await loadStats();
+        inputStatus.textContent = 'Đã lưu thành công.';
+        inputStatus.className = 'status success';
+        resetInputs();
       } catch (err) {
-        setStatus(formMessage, err.message || 'Lưu dữ liệu thất bại.', 'error');
-      } finally {
-        btnSave.disabled = !currentUser;
+        inputStatus.textContent = `Lưu thất bại: ${err.message}`;
+        inputStatus.className = 'status error';
       }
     }
 
-    function getFilterDates() {
-      const from = fromDateEl.value ? new Date(fromDateEl.value + 'T00:00:00') : null;
-      const to = toDateEl.value ? new Date(toDateEl.value + 'T23:59:59') : null;
-      return { from, to };
+    async function deleteRecord(recordId) {
+      if (!currentUser) return;
+      const ok = window.confirm('Bạn có chắc muốn xóa bản ghi này?');
+      if (!ok) return;
+
+      try {
+        await remove(ref(db, `records/${currentUser.uid}/${recordId}`));
+      } catch (err) {
+        statsStatus.textContent = `Xóa thất bại: ${err.message}`;
+        statsStatus.className = 'status error';
+      }
     }
 
-    function inRange(date, from, to) {
-      const time = date.getTime();
-      const min = from ? from.getTime() : -Infinity;
-      const max = to ? to.getTime() : Infinity;
-      return time >= min && time <= max;
+    function recordInRange(record, fromDate, toDate) {
+      const d = toDate(record.createdAt);
+      if (!d) return false;
+      const t = d.getTime();
+      const from = fromDate ? new Date(`${fromDate}T00:00:00`).getTime() : -Infinity;
+      const to = toDate ? new Date(`${toDate}T23:59:59`).getTime() : Infinity;
+      return t >= from && t <= to;
     }
 
-    function toISODate(date) {
-      const y = date.getFullYear();
-      const m = String(date.getMonth() + 1).padStart(2, '0');
-      const d = String(date.getDate()).padStart(2, '0');
-      return `${y}-${m}-${d}`;
+    function getFilteredRecords() {
+      const fromDate = fromDateEl.value || '';
+      const toDate = toDateEl.value || '';
+      return allRecords.filter(record => recordInRange(record, fromDate, toDate));
     }
 
-    function weekKey(dateObj) {
-      const d = new Date(dateObj);
-      d.setHours(0, 0, 0, 0);
-      d.setDate(d.getDate() + 3 - ((d.getDay() + 6) % 7));
-      const week1 = new Date(d.getFullYear(), 0, 4);
-      const weekNo = 1 + Math.round(((d - week1) / 86400000 - 3 + ((week1.getDay() + 6) % 7)) / 7);
-      return `${d.getFullYear()}-W${String(weekNo).padStart(2, '0')}`;
+    function summarizeLines(lines) {
+      const parts = (lines || [])
+        .filter(item => Number(item.qty) > 0)
+        .map(item => `${formatThousands(item.denom)} × ${item.qty}`);
+      return parts.length ? parts.join(' | ') : 'Không có tờ tiền nào.';
     }
 
-    function monthKey(dateObj) {
-      const d = new Date(dateObj);
-      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-    }
-
-    function groupKey(date, groupBy) {
-      if (groupBy === 'week') return weekKey(date);
-      if (groupBy === 'month') return monthKey(date);
-      return toISODate(date);
-    }
-
-    async function fetchUserRecords() {
-      if (!currentUser) return [];
-      const q = query(
-        collection(db, 'records'),
-        where('userId', '==', currentUser.uid),
-        orderBy('createdAt', 'desc')
-      );
-      const snap = await getDocs(q);
-      return snap.docs.map(d => ({ id: d.id, ...d.data() }));
-    }
-
-    async function loadHistory() {
-      if (!currentUser) {
-        historyList.innerHTML = '<div class="history-item muted">Đăng nhập để xem lịch sử.</div>';
+    function renderHistory(records) {
+      if (!records.length) {
+        historyBody.innerHTML = '<tr><td colspan="4" class="center history-note">Chưa có dữ liệu.</td></tr>';
         return;
       }
-      historyList.innerHTML = '<div class="history-item muted">Đang tải lịch sử...</div>';
-      try {
-        const records = await fetchUserRecords();
-        if (!records.length) {
-          historyList.innerHTML = '<div class="history-item muted">Chưa có bản ghi nào.</div>';
-          return;
-        }
 
-        historyList.innerHTML = '';
-        for (const rec of records) {
-          const createdAt = timestampToDate(rec.createdAt);
-          const lines = Array.isArray(rec.lines) ? rec.lines.filter(x => Number(x.qty) > 0) : [];
-          const detail = lines.length
-            ? lines.map(x => `${formatThousands(x.denom)} × ${x.qty}`).join(' |
+      historyBody.innerHTML = '';
+      records.forEach(record => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${formatDateTime(record.createdAt)}</td>
+          <td class="right"><b>${formatThousands(record.total)}</b></td>
+          <td class="history-note">${summarizeLines(record.lines)}</td>
+          <td class="center"><button type="button" class="btn-danger" data-id="${record.id}">Xóa</button></td>
+        `;
+        historyBody.appendChild(tr);
+      });
+
+      historyBody.querySelectorAll('button[data-id]').forEach(btn => {
+        btn.addEventListener('click', () => deleteRecord(btn.dataset.id));
+      });
+    }
+
+    function renderStats(records) {
+      const groupBy = groupByEl.value;
+      const map = new Map();
+      let grand = 0;
+
+      records.forEach(record => {
+        const date = toDate(record.createdAt);
+        if (!date) return;
+        const key = getGroupKey(date, groupBy);
+        const current = map.get(key) || { key, count: 0, sum: 0 };
+        current.count += 1;
+        current.sum += Number(record.total || 0);
+        grand += Number(record.total || 0);
+        map.set(key, current);
+      });
+
+      const grouped = Array.from(map.values()).sort((a, b) => a.key.localeCompare(b.key));
+      lastGroupedStats = grouped;
+
+      if (!grouped.length) {
+        statsBody.innerHTML = '<tr><td colspan="3" class="center history-note">Không có dữ liệu.</td></tr>';
+      } else {
+        statsBody.innerHTML = grouped.map(item => `
+          <tr>
+            <td>${item.key}</td>
+            <td class="right">${formatThousands(item.count)}</td>
+            <td class="right"><b>${formatThousands(item.sum)}</b></td>
+          </tr>
+        `).join('');
+      }
+
+      kpiCount.textContent = formatThousands(records.length);
+      kpiSum.textContent = formatThousands(grand);
+      kpiLatest.textContent = records.length ? formatDateTime(records[0].createdAt) : '-';
+
+      if (records.length) {
+        statsStatus.textContent = `Đã thống kê ${records.length} bản ghi, gom theo ${groupBy}.`;
+        statsStatus.className = 'status success';
+      } else {
+        statsStatus.textContent = 'Chưa có dữ liệu thống kê.';
+        statsStatus.className = 'status';
+      }
+
+      drawChart(grouped);
+    }
+
+    function drawChart(grouped) {
+      const width = canvas.width;
+      const height = canvas.height;
+      ctx.clearRect(0, 0, width, height);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, width, height);
+
+      if (!grouped.length) {
+        ctx.fillStyle = '#64748b';
+        ctx.font = '16px system-ui';
+        ctx.fillText('Chưa có dữ liệu để vẽ biểu đồ.', 24, 40);
+        return;
+      }
+
+      const padding = { top: 24, right: 24, bottom: 78, left: 86 };
+      const chartW = width - padding.left - padding.right;
+      const chartH = height - padding.top - padding.bottom;
+      const maxValue = Math.max(...grouped.map(x => x.sum), 1);
+      const gap = 16;
+      const barW = Math.max(24, (chartW - gap * (grouped.length - 1)) / grouped.length);
+
+      ctx.strokeStyle = '#dbe4f0';
+      ctx.lineWidth = 1;
+      for (let i = 0; i <= 5; i++) {
+        const y = padding.top + (chartH / 5) * i;
+        ctx.beginPath();
+        ctx.moveTo(padding.left, y);
+        ctx.lineTo(width - padding.right, y);
+        ctx.stroke();
+
+        const value = Math.round(maxValue - (maxValue / 5) * i);
+        ctx.fillStyle = '#64748b';
+        ctx.font = '12px system-ui';
+        ctx.textAlign = 'right';
+        ctx.fillText(formatThousands(value), padding.left - 8, y + 4);
+      }
+
+      grouped.forEach((item, index) => {
+        const x = padding.left + index * (barW + gap);
+        const h = (item.sum / maxValue) * chartH;
+        const y = padding.top + chartH - h;
+
+        ctx.fillStyle = '#2563eb';
+        ctx.fillRect(x, y, barW, h);
+
+        ctx.fillStyle = '#0f172a';
+        ctx.textAlign = 'center';
+        ctx.font = '12px system-ui';
+        ctx.fillText(item.key, x + barW / 2, height - 40);
+
+        ctx.save();
+        ctx.translate(x + barW / 2, y - 8);
+        ctx.rotate(-0.2);
+        ctx.fillText(formatThousands(item.sum), 0, 0);
+        ctx.restore();
+      });
+    }
+
+    function applyFiltersAndRender() {
+      const filtered = getFilteredRecords();
+      renderHistory(filtered);
+      renderStats(filtered);
+    }
+
+    function exportStatsCsv() {
+      if (!lastGroupedStats.length) {
+        statsStatus.textContent = 'Không có dữ liệu để xuất CSV.';
+        statsStatus.className = 'status error';
+        return;
+      }
+
+      const rows = [['Ky', 'So_lan', 'Tong_tien']];
+      lastGroupedStats.forEach(item => {
+        rows.push([item.key, item.count, item.sum]);
+      });
+
+      const csv = rows.map(r => r.join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'thong-ke-tien.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function subscribeUserRecords(user) {
+      if (unsubscribeRecords) {
+        unsubscribeRecords();
+        unsubscribeRecords = null;
+      }
+
+      const userRef = ref(db, `records/${user.uid}`);
+      unsubscribeRecords = onValue(userRef, snapshot => {
+        const val = snapshot.val() || {};
+        const records = Object.entries(val).map(([id, item]) => ({
+          id,
+          ...item
+        }));
+
+        records.sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
+        allRecords = records;
+        applyFiltersAndRender();
+      }, error => {
+        statsStatus.textContent = `Không thể tải dữ liệu: ${error.message}`;
+        statsStatus.className = 'status error';
+      });
+    }
+
+    function clearDataUI() {
+      allRecords = [];
+      lastGroupedStats = [];
+      renderHistory([]);
+      renderStats([]);
+    }
+
+    btnRegister.addEventListener('click', registerUser);
+    btnLogin.addEventListener('click', loginUser);
+    btnLogout.addEventListener('click', logoutUser);
+    btnSave.addEventListener('click', saveRecord);
+    btnReset.addEventListener('click', resetInputs);
+    btnLoadStats.addEventListener('click', applyFiltersAndRender);
+    btnClearFilters.addEventListener('click', () => {
+      fromDateEl.value = '';
+      toDateEl.value = '';
+      groupByEl.value = 'day';
+      applyFiltersAndRender();
+    });
+    btnExportStats.addEventListener('click', exportStatsCsv);
+    groupByEl.addEventListener('change', applyFiltersAndRender);
+
+    onAuthStateChanged(auth, user => {
+      currentUser = user;
+      setAuthUI(user);
+
+      if (user) {
+        subscribeUserRecords(user);
+      } else {
+        if (typeof unsubscribeRecords === 'function') {
+          unsubscribeRecords();
+          unsubscribeRecords = null;
+        }
+        clearDataUI();
+      }
+    });
+
+    buildMoneyTable();
+    drawChart([]);
+  </script>
+</body>
+</html>
