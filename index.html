@@ -423,13 +423,14 @@
     } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js';
 
     const firebaseConfig = {
-      apiKey: 'PASTE_API_KEY',
-      authDomain: 'PASTE_AUTH_DOMAIN',
-      databaseURL: 'PASTE_DATABASE_URL',
-      projectId: 'PASTE_PROJECT_ID',
-      storageBucket: 'PASTE_STORAGE_BUCKET',
-      messagingSenderId: 'PASTE_MESSAGING_SENDER_ID',
-      appId: 'PASTE_APP_ID'
+      apiKey: "AIzaSyD16t8eUOvvzp-LIOBCBDeZKsJGriAPqmY",
+      authDomain: "quanlytienr3.firebaseapp.com",
+      databaseURL: "https://quanlytienr3-default-rtdb.firebaseio.com",
+      projectId: "quanlytienr3",
+      storageBucket: "quanlytienr3.firebasestorage.app",
+      messagingSenderId: "931004677055",
+      appId: "1:931004677055:web:cf32691bd35ea7aefc7f0a",
+      measurementId: "G-Q0XYRRKNB8"
     };
 
     const app = initializeApp(firebaseConfig);
@@ -468,8 +469,8 @@
     const kpiLatest = document.getElementById('kpiLatest');
 
     let currentUser = null;
-    let allRecords = [];
     let unsubscribeRecords = null;
+    let allRecords = [];
     let lastGroupedStats = [];
 
     function formatThousands(n) {
@@ -486,6 +487,13 @@
       return d.toLocaleString('vi-VN');
     }
 
+    function parseDateSafe(value) {
+      if (value == null) return null;
+      if (value instanceof Date) return value;
+      const d = new Date(value);
+      return Number.isNaN(d.getTime()) ? null : d;
+    }
+
     function getTodayLocalDateString() {
       const now = new Date();
       const yyyy = now.getFullYear();
@@ -498,13 +506,6 @@
       const today = getTodayLocalDateString();
       entryDateEl.max = today;
       entryDateEl.value = today;
-    }
-
-    function parseDateSafe(value) {
-      if (value == null) return null;
-      if (value instanceof Date) return value;
-      const d = new Date(value);
-      return Number.isNaN(d.getTime()) ? null : d;
     }
 
     function getSelectedEntryTimestamp() {
@@ -914,7 +915,7 @@
     }
 
     function subscribeUserRecords(user) {
-      if (unsubscribeRecords) {
+      if (typeof unsubscribeRecords === 'function') {
         unsubscribeRecords();
         unsubscribeRecords = null;
       }
