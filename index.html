@@ -1,4 +1,5 @@
 <!doctype html>
+<!--Bản R3.3 không che phép nhập ngày lớn hơn ngày hiện tại - đây là bản hoàn chỉnh-->
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
@@ -112,6 +113,11 @@
       border-color: var(--primary);
     }
 
+    input.invalid-date {
+      border-color: var(--danger);
+      background: var(--danger-bg);
+    }
+
     button {
       border: 1px solid var(--border);
       background: #fff;
@@ -123,7 +129,11 @@
     }
 
     button:hover { filter: brightness(0.98); }
-    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      filter: none;
+    }
 
     .btn-primary {
       background: var(--primary);
@@ -502,10 +512,53 @@
       return `${yyyy}-${mm}-${dd}`;
     }
 
+    function isFutureDateString(dateStr) {
+      if (!dateStr) return false;
+      return dateStr > getTodayLocalDateString();
+    }
+
     function initializeEntryDate() {
       const today = getTodayLocalDateString();
       entryDateEl.max = today;
       entryDateEl.value = today;
+      validateEntryDate();
+    }
+
+    function setQtyInputsEnabled(enabled) {
+      document.querySelectorAll('.qty-input').forEach(input => {
+        input.disabled = !enabled;
+      });
+    }
+
+    function validateEntryDate() {
+      const today = getTodayLocalDateString();
+      entryDateEl.max = today;
+
+      const selected = entryDateEl.value || today;
+      const invalid = isFutureDateString(selected);
+
+      entryDateEl.classList.toggle('invalid-date', invalid);
+
+      const canUseMoneyInputs = !invalid;
+      setQtyInputsEnabled(canUseMoneyInputs);
+
+      const canSave = !!currentUser && !invalid;
+      btnSave.disabled = !canSave;
+
+      if (invalid) {
+        inputStatus.textContent = 'Ngày nhập không được lớn hơn ngày hiện tại. Vui lòng chọn ngày hôm nay hoặc ngày trong quá khứ.';
+        inputStatus.className = 'status error';
+        return false;
+      }
+
+      if (
+        inputStatus.textContent === 'Ngày nhập không được lớn hơn ngày hiện tại. Vui lòng chọn ngày hôm nay hoặc ngày trong quá khứ.'
+      ) {
+        inputStatus.textContent = '';
+        inputStatus.className = 'status';
+      }
+
+      return true;
     }
 
     function getSelectedEntryTimestamp() {
@@ -566,12 +619,17 @@
     }
 
     function clearInputState() {
-      inputStatus.textContent = '';
-      inputStatus.className = 'status';
+      const futureDateMsg = 'Ngày nhập không được lớn hơn ngày hiện tại. Vui lòng chọn ngày hôm nay hoặc ngày trong quá khứ.';
+      if (inputStatus.textContent !== futureDateMsg) {
+        inputStatus.textContent = '';
+        inputStatus.className = 'status';
+      }
       document.querySelectorAll('.qty-input.error').forEach(el => el.classList.remove('error'));
     }
 
     function recalcForm() {
+      if (!validateEntryDate()) return false;
+
       clearInputState();
       let total = 0;
       let hasError = false;
@@ -635,7 +693,6 @@
       emailEl.disabled = loggedIn;
       passwordEl.disabled = loggedIn;
       btnLogout.disabled = !loggedIn;
-      btnSave.disabled = !loggedIn;
 
       if (loggedIn) {
         authStatus.textContent = `Đã đăng nhập: ${user.email}`;
@@ -644,6 +701,8 @@
         authStatus.textContent = 'Chưa đăng nhập';
         authStatus.className = 'status';
       }
+
+      validateEntryDate();
     }
 
     async function registerUser() {
@@ -686,6 +745,10 @@
       if (!currentUser) {
         inputStatus.textContent = 'Bạn cần đăng nhập trước khi lưu.';
         inputStatus.className = 'status error';
+        return;
+      }
+
+      if (!validateEntryDate()) {
         return;
       }
 
@@ -963,6 +1026,14 @@
     });
     btnExportStats.addEventListener('click', exportStatsCsv);
     groupByEl.addEventListener('change', applyFiltersAndRender);
+    entryDateEl.addEventListener('input', () => {
+      validateEntryDate();
+      recalcForm();
+    });
+    entryDateEl.addEventListener('change', () => {
+      validateEntryDate();
+      recalcForm();
+    });
 
     onAuthStateChanged(auth, user => {
       currentUser = user;
