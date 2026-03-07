@@ -16,7 +16,6 @@
       --danger: #dc2626;
       --danger-bg: #fef2f2;
       --success: #16a34a;
-      --success-bg: #f0fdf4;
       --shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
       --radius: 18px;
     }
@@ -277,7 +276,6 @@
       <div class="small">Thay giá trị trong <b>firebaseConfig</b> bằng thông tin dự án của bạn từ Firebase Console. Đồng thời bật <b>Authentication → Email/Password</b> và tạo <b>Realtime Database</b>.</div>
       <div class="small" style="margin-top: 8px;">Gợi ý security rules cho Realtime Database:</div>
       <div class="code-box"><pre style="margin:0; white-space:pre-wrap;">{
-  
   "rules": {
     "records": {
       "$uid": {
@@ -286,7 +284,6 @@
       }
     }
   }
-
 }</pre></div>
     </div>
 
@@ -453,9 +450,6 @@
       serverTimestamp
     } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js';
 
-    // =========================
-    // 1) THAY THÔNG TIN FIREBASE Ở ĐÂY
-    // =========================
     const firebaseConfig = {
       apiKey: "AIzaSyD16t8eUOvvzp-LIOBCBDeZKsJGriAPqmY",
       authDomain: "quanlytienr3.firebaseapp.com",
@@ -466,6 +460,7 @@
       appId: "1:931004677055:web:cf32691bd35ea7aefc7f0a",
       measurementId: "G-Q0XYRRKNB8"
     };
+
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
     const db = getDatabase(app);
@@ -519,7 +514,7 @@
       return d.toLocaleString('vi-VN');
     }
 
-    function toDate(value) {
+    function parseDateSafe(value) {
       if (value == null) return null;
       if (value instanceof Date) return value;
       const d = new Date(value);
@@ -527,7 +522,7 @@
     }
 
     function getISODateText(date) {
-      const d = toDate(date);
+      const d = parseDateSafe(date);
       if (!d) return '';
       const yyyy = d.getFullYear();
       const mm = String(d.getMonth() + 1).padStart(2, '0');
@@ -663,6 +658,7 @@
         if (!email || !password) throw new Error('Vui lòng nhập email và mật khẩu.');
         await createUserWithEmailAndPassword(auth, email, password);
       } catch (err) {
+        console.error('registerUser error:', err);
         authStatus.textContent = `Đăng ký lỗi: ${err.message}`;
         authStatus.className = 'status error';
       }
@@ -675,6 +671,7 @@
         if (!email || !password) throw new Error('Vui lòng nhập email và mật khẩu.');
         await signInWithEmailAndPassword(auth, email, password);
       } catch (err) {
+        console.error('loginUser error:', err);
         authStatus.textContent = `Đăng nhập lỗi: ${err.message}`;
         authStatus.className = 'status error';
       }
@@ -684,6 +681,7 @@
       try {
         await signOut(auth);
       } catch (err) {
+        console.error('logoutUser error:', err);
         authStatus.textContent = `Đăng xuất lỗi: ${err.message}`;
         authStatus.className = 'status error';
       }
@@ -701,6 +699,12 @@
       const lines = getCurrentLines();
       const total = lines.reduce((sum, item) => sum + item.denom * item.qty, 0);
 
+      if (total <= 0) {
+        inputStatus.textContent = 'Bạn chưa nhập số lượng tiền để lưu.';
+        inputStatus.className = 'status error';
+        return;
+      }
+
       try {
         await push(ref(db, `records/${currentUser.uid}`), {
           userId: currentUser.uid,
@@ -710,10 +714,12 @@
           createdAt: Date.now(),
           serverTime: serverTimestamp()
         });
+
         inputStatus.textContent = 'Đã lưu thành công.';
         inputStatus.className = 'status success';
         resetInputs();
       } catch (err) {
+        console.error('saveRecord error:', err);
         inputStatus.textContent = `Lưu thất bại: ${err.message}`;
         inputStatus.className = 'status error';
       }
@@ -727,24 +733,25 @@
       try {
         await remove(ref(db, `records/${currentUser.uid}/${recordId}`));
       } catch (err) {
+        console.error('deleteRecord error:', err);
         statsStatus.textContent = `Xóa thất bại: ${err.message}`;
         statsStatus.className = 'status error';
       }
     }
 
-    function recordInRange(record, fromDate, toDate) {
-      const d = toDate(record.createdAt);
+    function recordInRange(record, fromDateValue, toDateValue) {
+      const d = parseDateSafe(record.createdAt);
       if (!d) return false;
       const t = d.getTime();
-      const from = fromDate ? new Date(`${fromDate}T00:00:00`).getTime() : -Infinity;
-      const to = toDate ? new Date(`${toDate}T23:59:59`).getTime() : Infinity;
+      const from = fromDateValue ? new Date(`${fromDateValue}T00:00:00`).getTime() : -Infinity;
+      const to = toDateValue ? new Date(`${toDateValue}T23:59:59`).getTime() : Infinity;
       return t >= from && t <= to;
     }
 
     function getFilteredRecords() {
-      const fromDate = fromDateEl.value || '';
-      const toDate = toDateEl.value || '';
-      return allRecords.filter(record => recordInRange(record, fromDate, toDate));
+      const fromDateValue = fromDateEl.value || '';
+      const toDateValue = toDateEl.value || '';
+      return allRecords.filter(record => recordInRange(record, fromDateValue, toDateValue));
     }
 
     function summarizeLines(lines) {
@@ -783,7 +790,7 @@
       let grand = 0;
 
       records.forEach(record => {
-        const date = toDate(record.createdAt);
+        const date = parseDateSafe(record.createdAt);
         if (!date) return;
         const key = getGroupKey(date, groupBy);
         const current = map.get(key) || { key, count: 0, sum: 0 };
@@ -916,20 +923,25 @@
       }
 
       const userRef = ref(db, `records/${user.uid}`);
-      unsubscribeRecords = onValue(userRef, snapshot => {
-        const val = snapshot.val() || {};
-        const records = Object.entries(val).map(([id, item]) => ({
-          id,
-          ...item
-        }));
+      unsubscribeRecords = onValue(
+        userRef,
+        snapshot => {
+          const val = snapshot.val() || {};
+          const records = Object.entries(val).map(([id, item]) => ({
+            id,
+            ...item
+          }));
 
-        records.sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
-        allRecords = records;
-        applyFiltersAndRender();
-      }, error => {
-        statsStatus.textContent = `Không thể tải dữ liệu: ${error.message}`;
-        statsStatus.className = 'status error';
-      });
+          records.sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
+          allRecords = records;
+          applyFiltersAndRender();
+        },
+        error => {
+          console.error('subscribeUserRecords error:', error);
+          statsStatus.textContent = `Không thể tải dữ liệu: ${error.message}`;
+          statsStatus.className = 'status error';
+        }
+      );
     }
 
     function clearDataUI() {
