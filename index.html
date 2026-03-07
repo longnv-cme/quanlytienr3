@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Bảng đếm tiền VND - Firebase Realtime Database</title>
+  <title>Bảng đếm tiền VND</title>
   <style>
     :root {
       --bg: #f4f7fb;
@@ -47,15 +47,9 @@
     }
 
     .hero h1 {
-      margin: 0 0 10px;
+      margin: 0;
       font-size: 30px;
       line-height: 1.15;
-    }
-
-    .hero p {
-      margin: 0;
-      color: var(--muted);
-      line-height: 1.6;
     }
 
     .card {
@@ -230,17 +224,6 @@
       line-height: 1.5;
     }
 
-    .code-box {
-      background: #0f172a;
-      color: #e2e8f0;
-      border-radius: 14px;
-      padding: 14px;
-      overflow: auto;
-      font-size: 13px;
-      line-height: 1.6;
-      margin-top: 10px;
-    }
-
     .chart-wrap {
       border: 1px solid var(--border);
       border-radius: 14px;
@@ -265,30 +248,13 @@
       <div class="row" style="justify-content: space-between; align-items: center;">
         <div>
           <h1>Bảng đếm tiền VND</h1>
-          <p>Đăng nhập bằng Firebase Authentication, lưu dữ liệu trên Firebase Realtime Database, xem lịch sử và thống kê theo ngày / tuần / tháng / khoảng thời gian.</p>
         </div>
         <div class="pill">Realtime Database</div>
       </div>
     </div>
 
     <div class="card">
-      <h2>1) Cấu hình Firebase</h2>
-      <div class="small">Thay giá trị trong <b>firebaseConfig</b> bằng thông tin dự án của bạn từ Firebase Console. Đồng thời bật <b>Authentication → Email/Password</b> và tạo <b>Realtime Database</b>.</div>
-      <div class="small" style="margin-top: 8px;">Gợi ý security rules cho Realtime Database:</div>
-      <div class="code-box"><pre style="margin:0; white-space:pre-wrap;">{
-  "rules": {
-    "records": {
-      "$uid": {
-        ".read": "auth != null && auth.uid === $uid",
-        ".write": "auth != null && auth.uid === $uid"
-      }
-    }
-  }
-}</pre></div>
-    </div>
-
-    <div class="card">
-      <h2>2) Tài khoản</h2>
+      <h2>Tài khoản</h2>
       <div class="auth-grid">
         <div style="flex:1 1 260px;">
           <label for="email">Email</label>
@@ -309,7 +275,13 @@
 
     <div class="grid-2">
       <div class="card">
-        <h2>3) Nhập tiền</h2>
+        <h2>Nhập tiền</h2>
+        <div class="filters" style="margin-bottom: 12px;">
+          <div style="flex:1 1 220px; max-width: 280px;">
+            <label for="entryDate">Ngày nhập</label>
+            <input id="entryDate" type="date" />
+          </div>
+        </div>
         <div class="table-wrap">
           <table>
             <thead>
@@ -333,11 +305,11 @@
           <button id="btnReset" type="button">Xóa ô nhập</button>
         </div>
         <div id="inputStatus" class="status"></div>
-        <div class="small">Quy tắc nhập: để trống = 0; nếu có dấu cách ở đầu/cuối/giữa thì tự xóa; nếu không phải số nguyên không âm thì báo lỗi.</div>
+        <div class="small">Có thể chọn ngày quá khứ để nhập bù. Không thể chọn ngày lớn hơn ngày hiện tại.</div>
       </div>
 
       <div class="card">
-        <h2>4) Thống kê</h2>
+        <h2>Thống kê</h2>
         <div class="filters">
           <div style="flex:1 1 150px;">
             <label for="fromDate">Từ ngày</label>
@@ -387,26 +359,7 @@
 
     <div class="grid-2">
       <div class="card">
-        <h2>5) Lịch sử các lần đếm tiền</h2>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Thời gian</th>
-                <th class="right">Tổng tiền</th>
-                <th>Chi tiết</th>
-                <th class="center">Xóa</th>
-              </tr>
-            </thead>
-            <tbody id="historyBody">
-              <tr><td colspan="4" class="center history-note">Chưa có dữ liệu.</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <div class="card">
-        <h2>6) Bảng tổng hợp theo kỳ</h2>
+        <h2>Bảng tổng hợp theo kỳ</h2>
         <div class="table-wrap">
           <table>
             <thead>
@@ -422,12 +375,31 @@
           </table>
         </div>
       </div>
+
+      <div class="card">
+        <h2>Biểu đồ tổng tiền theo kỳ</h2>
+        <div class="chart-wrap">
+          <canvas id="statsChart" width="1000" height="360"></canvas>
+        </div>
+      </div>
     </div>
 
     <div class="card">
-      <h2>7) Biểu đồ tổng tiền theo kỳ</h2>
-      <div class="chart-wrap">
-        <canvas id="statsChart" width="1000" height="360"></canvas>
+      <h2>Lịch sử các lần đếm tiền</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Thời gian</th>
+              <th class="right">Tổng tiền</th>
+              <th>Chi tiết</th>
+              <th class="center">Xóa</th>
+            </tr>
+          </thead>
+          <tbody id="historyBody">
+            <tr><td colspan="4" class="center history-note">Chưa có dữ liệu.</td></tr>
+          </tbody>
+        </table>
       </div>
     </div>
   </div>
@@ -451,14 +423,13 @@
     } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js';
 
     const firebaseConfig = {
-      apiKey: "AIzaSyD16t8eUOvvzp-LIOBCBDeZKsJGriAPqmY",
-      authDomain: "quanlytienr3.firebaseapp.com",
-      databaseURL: "https://quanlytienr3-default-rtdb.firebaseio.com",
-      projectId: "quanlytienr3",
-      storageBucket: "quanlytienr3.firebasestorage.app",
-      messagingSenderId: "931004677055",
-      appId: "1:931004677055:web:cf32691bd35ea7aefc7f0a",
-      measurementId: "G-Q0XYRRKNB8"
+      apiKey: 'PASTE_API_KEY',
+      authDomain: 'PASTE_AUTH_DOMAIN',
+      databaseURL: 'PASTE_DATABASE_URL',
+      projectId: 'PASTE_PROJECT_ID',
+      storageBucket: 'PASTE_STORAGE_BUCKET',
+      messagingSenderId: 'PASTE_MESSAGING_SENDER_ID',
+      appId: 'PASTE_APP_ID'
     };
 
     const app = initializeApp(firebaseConfig);
@@ -491,6 +462,7 @@
     const fromDateEl = document.getElementById('fromDate');
     const toDateEl = document.getElementById('toDate');
     const groupByEl = document.getElementById('groupBy');
+    const entryDateEl = document.getElementById('entryDate');
     const kpiCount = document.getElementById('kpiCount');
     const kpiSum = document.getElementById('kpiSum');
     const kpiLatest = document.getElementById('kpiLatest');
@@ -514,11 +486,33 @@
       return d.toLocaleString('vi-VN');
     }
 
+    function getTodayLocalDateString() {
+      const now = new Date();
+      const yyyy = now.getFullYear();
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const dd = String(now.getDate()).padStart(2, '0');
+      return `${yyyy}-${mm}-${dd}`;
+    }
+
+    function initializeEntryDate() {
+      const today = getTodayLocalDateString();
+      entryDateEl.max = today;
+      entryDateEl.value = today;
+    }
+
     function parseDateSafe(value) {
       if (value == null) return null;
       if (value instanceof Date) return value;
       const d = new Date(value);
       return Number.isNaN(d.getTime()) ? null : d;
+    }
+
+    function getSelectedEntryTimestamp() {
+      const today = getTodayLocalDateString();
+      const selected = entryDateEl.value || today;
+      const safeDate = selected > today ? today : selected;
+      entryDateEl.value = safeDate;
+      return new Date(`${safeDate}T12:00:00`).getTime();
     }
 
     function getISODateText(date) {
@@ -698,6 +692,7 @@
 
       const lines = getCurrentLines();
       const total = lines.reduce((sum, item) => sum + item.denom * item.qty, 0);
+      const selectedTimestamp = getSelectedEntryTimestamp();
 
       if (total <= 0) {
         inputStatus.textContent = 'Bạn chưa nhập số lượng tiền để lưu.';
@@ -711,13 +706,15 @@
           userEmail: currentUser.email || '',
           total,
           lines,
-          createdAt: Date.now(),
+          createdAt: selectedTimestamp,
+          createdAtSaved: Date.now(),
           serverTime: serverTimestamp()
         });
 
         inputStatus.textContent = 'Đã lưu thành công.';
         inputStatus.className = 'status success';
         resetInputs();
+        initializeEntryDate();
       } catch (err) {
         console.error('saveRecord error:', err);
         inputStatus.textContent = `Lưu thất bại: ${err.message}`;
@@ -982,6 +979,7 @@
     });
 
     buildMoneyTable();
+    initializeEntryDate();
     drawChart([]);
   </script>
 </body>
